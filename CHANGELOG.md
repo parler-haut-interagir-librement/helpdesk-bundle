@@ -1,8 +1,33 @@
 # Changelog
 
+[Français](CHANGELOG.fr.md)
+
 All notable changes to `phil/helpdesk-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
+
+## 0.1.2-alpha - 2026-12-01
+
+### Changed
+
+- The development requirements accept `phil/notifications-bundle` 0.5, the minor version of its main branch and no
+  earlier one, so that the package installs on its own beside that bundle.
+- The workflow `phil_helpdesk_ticket` no longer dispatches `workflow.announce`, which asked every guard of the
+  transitions enabled after each transition, the application's included, with no one listening.
+  `phil_helpdesk.workflow_announce: true` dispatches it again; every other event of `symfony/workflow` is dispatched as
+  before. `Helpdesk` takes the flag after the dispatcher.
+- The development requirements accept `phil/privacy-bundle` 0.4, the minor version of its main branch and no earlier
+  one, so that the package installs on its own beside that bundle.
+- Requires `symfony/serializer`, `symfony/property-access` and `symfony/property-info` 8.2: the pages read their query
+  string with `#[MapQueryString]`, and need the Serializer of FrameworkBundle, on whenever `symfony/serializer` is
+  installed.
+
+### Fixed
+
+- The desk of the agents and the list of a requester's requests read `?page=` into `PageQuery` with `#[MapQueryString]`
+  and `skip_invalid_attributes`: a value that is not a whole number (`?page=abc`, `?page[]=2`) shows the first page
+  instead of answering 400, a page below 1 the first, and a page above 100 000 the 100 000th, so that the offset of the
+  query stays bounded.
 
 ## 0.1.1-alpha - 2026-11-25
 

@@ -1,0 +1,80 @@
+<!-- phil-dev source-sha256=eeb5f72073434ba75813450b3f9470bfe33bd33f44e0a4b1c17eb4105caf493c -->
+# Journal des modifications
+
+[English](CHANGELOG.md)
+
+Tous les changements notables de `phil/helpdesk-bundle` sont consignés dans ce fichier.
+
+Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## Non publié
+
+La prochaine version est la 0.1.2-alpha.
+
+### Modifié
+
+- Les prérequis de développement acceptent `phil/notifications-bundle` 0.5, la version mineure de sa branche principale
+  et aucune plus ancienne, pour que le paquet s'installe seul à côté de ce bundle.
+- Le workflow `phil_helpdesk_ticket` ne répartit plus `workflow.announce`, qui demandait à chaque garde des
+  transitions permises après chaque transition, celles de l'application comprises, sans que personne l'écoute.
+  `phil_helpdesk.workflow_announce: true` la répartit de nouveau ; tous les autres événements de `symfony/workflow` sont
+  répartis comme avant. `Helpdesk` prend l'option après le répartiteur.
+- Les prérequis de développement acceptent `phil/privacy-bundle` 0.4, la version mineure de sa branche principale et
+  aucune plus ancienne, pour que le paquet s'installe seul à côté de ce bundle.
+- Exige `symfony/serializer`, `symfony/property-access` et `symfony/property-info` 8.2 : les pages lisent leur chaîne
+  de requête avec `#[MapQueryString]` et ont besoin du Serializer de FrameworkBundle, actif dès que
+  `symfony/serializer` est installé.
+
+### Corrigé
+
+- Le guichet des agents et la liste des demandes d'un demandeur lisent `?page=` dans `PageQuery` avec
+  `#[MapQueryString]` et `skip_invalid_attributes` : une valeur qui n'est pas un nombre entier (`?page=abc`,
+  `?page[]=2`) montre la première page au lieu de répondre 400, une page sous 1 la première, et une page au-dessus de
+  100 000 la 100 000e, pour que le décalage de la requête reste borné.
+
+## 0.1.1-alpha - 2026-11-25
+
+### Modifié
+
+- Les prérequis de développement acceptent `phil/notifications-bundle` 0.4 et `phil/privacy-bundle` 0.3, les versions
+  mineures de leurs branches principales et aucune plus ancienne, pour que le paquet s'installe seul à côté de ces
+  bundles.
+- Exige la dernière mineure de chaque dépendance (`doctrine/dbal` 4.6, `symfony/event-dispatcher-contracts` 3.8), and of
+  each development requirement (`doctrine/orm` 3.8, `doctrine/doctrine-bundle` 3.4, `twig/twig` 3.31,
+  `symfony/ux-twig-component` 3.8, …).
+- Les prérequis de développement prennent `twig/twig` 3.31.1 ou plus récent, qui corrige les avis sur son bac à sable
+  publiés le 2026-11-24.
+- Les prérequis de développement prennent `easycorp/easyadmin-bundle` 5.10.4 ou plus récent, la version qui corrige
+  GHSA-f7rw-7wx5-3c54 : un lien vers une route, comme les liens de menu de ce bundle, passait ses `routeParams` au
+  contrôleur de cette route comme arguments.
+
+### Sécurité
+
+- Entre en conflit avec `easycorp/easyadmin-bundle` sous 5.10.4, la version qui corrige GHSA-f7rw-7wx5-3c54 : une
+  application ne peut pas installer ce bundle à côté d'un EasyAdmin vulnérable, qui reste facultatif.
+
+## 0.1.0-alpha - 2026-11-20
+
+### Ajouté
+
+- Des demandes qui sont des conversations de phil/conversation-bundle, ouvertes par le demandeur seul, avec une file, un
+  statut et un responsable ; un agent qui répond ou qui est assigné rejoint la conversation.
+- La machine à états Symfony Workflow `phil_helpdesk_ticket` : nouvelle, ouverte, en attente, résolue, fermée ; la
+  réponse d'un agent met la demande en attente du demandeur, la réponse du demandeur la ramène ; prendre, résoudre,
+  rouvrir et fermer à la main ; une demande fermée ne prend plus de messages.
+- Des files déclarées par configuration avec les rôles de leurs agents, vérifiées par `QueueAccess` ; le guichet filtré
+  par file, statut et responsable, lu par pages ; l'assignation, le déplacement entre files.
+- Des réponses toutes faites : des gabarits Twig de l'application, écrits pour la demande, offerts par file, derrière le
+  port `CannedReplies` qu'un adaptateur vers les gabarits de contenu de l'application remplace.
+- `TicketOpened` et `TicketAssigned`, par identifiants seulement.
+- Le stockage DBAL, la table de `HelpdeskTables` construite avec `Schema::editor()` et ajoutée au schéma que génère
+  l'ORM, les moments en UTC ; testé sur SQLite, MySQL 8.4 et PostgreSQL 17.
+- Les pages des demandeurs et le guichet des agents, avec le jeton CSRF sans état `phil_helpdesk`, les recettes
+  `Button`, `Badge`, `Input`, `NativeSelect` et `Textarea` du kit, et des libellés en anglais et en français.
+- Le guichet greffé sur chaque tableau de bord EasyAdmin par `#[AdminRoute]`, dans sa disposition, avec
+  `HelpdeskAdmin::menuItem()`.
+- La notification d'un agent à qui une demande est assignée par quelqu'un d'autre, par phil/notifications-bundle.
+- L'exportation et l'effacement des demandes d'un membre par les contrats de phil/privacy-bundle.
+- La recette Flex dans `recipe/0.1` : le bundle enregistré, une file et les routes.
+- La documentation dans `doc/`, un fichier par sujet, indexée par le README.
+- `CONTRIBUTING.md`, `SECURITY.md` et `CODE_OF_CONDUCT.md`.
