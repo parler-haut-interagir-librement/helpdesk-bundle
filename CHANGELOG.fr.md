@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=eeb5f72073434ba75813450b3f9470bfe33bd33f44e0a4b1c17eb4105caf493c -->
+<!-- phil-dev source-sha256=3a65fde8db7ca99d83b78a84d1ddaca3d8fdf078aa2656d739b9ed27914d0b3d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -9,7 +9,12 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.1.2-alpha.
+### Sécurité
+
+- Exige `phil/conversation-bundle` 0.1.3-alpha, dont la documentation du temps réel demande un hub Mercure 1.1.7 ou plus
+  récent ; les versions antérieures ne sont plus acceptées.
+
+## 0.1.2-alpha - 2026-12-01
 
 ### Modifié
 
