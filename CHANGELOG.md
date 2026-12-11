@@ -6,6 +6,37 @@ All notable changes to `phil/helpdesk-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.2.0-alpha - 2026-12-11
+
+### Security
+
+- Requires `phil/conversation-bundle` 0.1.4-alpha, released beside this version, which requires Symfony UX 3.9; earlier
+  versions are no longer accepted.
+- Requires Symfony UX 3.9 (`symfony/ux-twig-component`), for its hardening of the requests the components answer;
+  earlier versions are no longer accepted.
+- Refuses `easycorp/easyadmin-bundle` before 5.11 when it is installed, 5.11 escaping the formatted value of
+  `ColorField` in its `title` attribute and bounding the page number of an index; the advisories fixed in 5.10.1 and
+  5.10.2 (GHSA-c5xv-2j99-45jj, GHSA-79rr-99xc-qph7, GHSA-h56q-w6ch-5948, GHSA-mfxg-4563-r7p4, GHSA-h72x-jh3r-wmqj) stay
+  excluded.
+
+### Added
+
+- `Helpdesk::adopt()` takes a conversation that already exists as a request, nothing copied — the offline hand-off of
+  phil/live-chat calls it —; the requester must take part in the conversation.
+- Replies by email (VA22): `noteMail()` notes the `Message-ID` of each mail of a request in the new table
+  `phil_helpdesk_mail`, `ofMail()` finds the request a mail replies to by `In-Reply-To`, then by the latest of its
+  `References`, and `answerByMail()` adds the reply as the requester's answer once per mail. Run
+  `doctrine:migrations:diff` to create the table.
+- `TicketLinks` and the Twig function `phil_helpdesk_link()` (VA23): the absolute link to a request for the person a
+  mail goes to, the requester's page or the agents'.
+
+### Changed
+
+- `Helpdesk` takes the store of the mails, `MailThreadRepository`, after the flag of `workflow.announce`; without it, no
+  mail is threaded. `HelpdeskExtension` takes `TicketLinks` after the directory of the participants.
+- The alias of the `main` branch is `0.2.x-dev`, the minor version these changes open, so that the packages that
+  require 0.2 install beside the main branch.
+
 ## 0.1.3-alpha - 2026-12-08
 
 ### Security

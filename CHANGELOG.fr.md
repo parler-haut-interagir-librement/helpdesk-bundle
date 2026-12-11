@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=3a65fde8db7ca99d83b78a84d1ddaca3d8fdf078aa2656d739b9ed27914d0b3d -->
+<!-- phil-dev source-sha256=65bc2145d55790bc10a585ece877f6f7c33a3a2cb73f73fb37061fa6a041e16b -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -7,7 +7,38 @@ Tous les changements notables de `phil/helpdesk-bundle` sont consignés dans ce 
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
 
-## Non publié
+## 0.2.0-alpha - 2026-12-11
+
+### Sécurité
+
+- Exige `phil/conversation-bundle` 0.1.4-alpha, publiée en même temps que cette version, qui exige Symfony UX 3.9 ; les
+  versions antérieures ne sont plus acceptées.
+- Exige Symfony UX 3.9 (`symfony/ux-twig-component`), pour son durcissement des requêtes auxquelles les composants
+  répondent ; les versions antérieures ne sont plus acceptées.
+- Refuse `easycorp/easyadmin-bundle` avant 5.11 quand il est installé, la 5.11 échappant la valeur formatée de
+  `ColorField` dans son attribut `title` et bornant le numéro de page d'un index ; les avis corrigés en 5.10.1 et 5.10.2
+  (GHSA-c5xv-2j99-45jj, GHSA-79rr-99xc-qph7, GHSA-h56q-w6ch-5948, GHSA-mfxg-4563-r7p4, GHSA-h72x-jh3r-wmqj) restent
+  exclus.
+
+### Ajouté
+
+- `Helpdesk::adopt()` prend comme demande une conversation qui existe déjà, sans rien recopier — le relais hors ligne de
+  phil/live-chat l'appelle — ; le demandeur doit prendre part à la conversation.
+- Les réponses par courriel (VA22) : `noteMail()` note le `Message-ID` de chaque courriel d'une demande dans la nouvelle
+  table `phil_helpdesk_mail`, `ofMail()` trouve la demande à laquelle un courriel répond par `In-Reply-To`, puis par la
+  plus récente de ses `References`, et `answerByMail()` ajoute la réponse comme celle du demandeur, une fois par
+  courriel. Lancez `doctrine:migrations:diff` pour créer la table.
+- `TicketLinks` et la fonction Twig `phil_helpdesk_link()` (VA23) : le lien absolu vers une demande pour la personne à
+  qui va un courriel, la page du demandeur ou celle des agents.
+
+### Modifié
+
+- `Helpdesk` reçoit le dépôt des courriels, `MailThreadRepository`, après l'indicateur de `workflow.announce` ; sans
+  lui, aucun courriel n'est rattaché. `HelpdeskExtension` reçoit `TicketLinks` après l'annuaire des participants.
+- L'alias de la branche `main` est `0.2.x-dev`, la version mineure qu'ouvrent ces changements, pour que les paquets
+  qui exigent la 0.2 s'installent à côté de la branche principale.
+
+## 0.1.3-alpha - 2026-12-08
 
 ### Sécurité
 
