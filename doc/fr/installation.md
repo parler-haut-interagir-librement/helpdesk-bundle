@@ -1,11 +1,11 @@
-<!-- phil-dev source-sha256=18e7a1d76e0c8ca86bbc5aad2aed35885d6f5d023b2049263ea997de2bee4bd7 -->
+<!-- phil-dev source-sha256=f174ca64b4cbf245aa81907ae802f3877bf43e12d288f3434d9b7fc8f6ad7607 -->
 # Installation
 
 ## Prérequis
 
-PHP 8.5 ou une version plus récente, Symfony 8.2 ou une version plus récente avec son composant Workflow, Doctrine DBAL
-4 avec DoctrineBundle, et phil/conversation-bundle, installé et configuré avec son service de gestion de clés — voyez
-son guide d'installation. Pour les pages : Twig, Symfony UX Twig Component, Routing, la protection CSRF de Symfony
+PHP 8.5 ou une version plus récente, Symfony 8.2.2 ou une version plus récente avec son composant Workflow, Doctrine
+DBAL 4 avec DoctrineBundle, et phil/conversation-bundle, installé et configuré avec son service de gestion de clés —
+voyez son guide d'installation. Pour les pages : Twig, Symfony UX Twig Component, Routing, la protection CSRF de Symfony
 Security, et les recettes `Button`, `Badge`, `Input`, `NativeSelect` et `Textarea` du kit. Facultatifs : Symfony
 Security, pour les agents nommés par rôle ; l'ORM Doctrine, pour la table ajoutée au schéma qu'il génère ;
 EasyAdminBundle avec `twig/extra-bundle` ; `phil/notifications-bundle` et `phil/privacy-bundle`.
@@ -104,7 +104,7 @@ Les pages dessinent leurs boutons, leurs statuts, leurs champs et leurs zones de
 installées par le Symfony UX Toolkit et employées telles quelles :
 
 ```sh
-php bin/console ux:install button badge input native-select textarea --kit=github.com/parler-haut-interagir-librement/ux-kit
+php bin/console ux:install button badge input native-select textarea --kit=github.com/parler-haut-interagir-librement/ux-kit-bundle
 ```
 
 Le bundle lit le sous-répertoire des composants dans la configuration du Toolkit ; `phil_helpdesk.kit_subdirectory` en
