@@ -7,6 +7,7 @@ namespace Phil\HelpdeskBundle\Tests\Functional;
 use Doctrine\DBAL\Connection;
 use Override;
 use Phil\ConversationBundle\Infrastructure\Doctrine\ConversationTables;
+use Phil\DevTools\Testing\QueryBudget;
 use Phil\HelpdeskBundle\Infrastructure\Doctrine\HelpdeskTables;
 use Phil\HelpdeskBundle\Tests\Functional\App\TestKernel;
 use Phil\HelpdeskBundle\Tests\Unit\Fixture\Desk;
@@ -14,6 +15,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
@@ -26,6 +28,8 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 #[CoversNothing]
 final class HelpdeskBundleTest extends WebTestCase
 {
+    use QueryBudget;
+
     private const array SAME_SITE = ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/help/'];
 
     private KernelBrowser $client;
@@ -55,12 +59,26 @@ final class HelpdeskBundleTest extends WebTestCase
         Desk::create($connection);
     }
 
+    public function testTheListsReadAFixedNumberOfQueries(): void
+    {
+        for ($opened = 0; $opened < 5; ++$opened) {
+            $this->open('ada', 'billing');
+        }
+
+        $requests = $this->assertQueryBudget(1, fn (): Crawler => $this->client->request('GET', '/help/'));
+        self::assertCount(5, $requests->filter('.phil-helpdesk__request'));
+
+        $this->signIn('agent-1');
+        $desk = $this->assertQueryBudget(1, fn (): Crawler => $this->client->request('GET', '/desk/'));
+        self::assertCount(5, $desk->filter('.phil-helpdesk__desk tbody tr'));
+    }
+
     public function testARequestGoesFromTheMemberToTheAgentAndBack(): void
     {
         $this->signIn('ada');
         $crawler = $this->client->request('GET', '/help/new');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('select[data-slot="native-select"][name="queue"] option[value="tech"]');
+        self::assertSelectorExists('select[data-slot="select"][name="queue"] option[value="tech"]');
         self::assertSelectorExists('input[data-slot="input"][name="subject"]');
 
         $form = $crawler->filter('form.phil-helpdesk__new')->form(['queue' => 'billing', 'subject' => 'Wrong invoice', 'body' => 'I was charged twice.']);

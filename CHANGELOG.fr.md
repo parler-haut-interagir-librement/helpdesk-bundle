@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=15c24d387e09ee832a9fe370bc841513405c9f3c1d7e364151b5ddaa6179a3b9 -->
+<!-- phil-dev source-sha256=53c6fb71e1db4bf78e60389cdee3f8ef6e5b9bf378720cdf0c90c09ac62f7b1e -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,28 @@
 Tous les changements notables de `phil/helpdesk-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-22
+
+### Modifié
+
+- **Rupture.** Les pages dessinent la recette `Select` de `phil/ux-kit-bundle` là où elles dessinaient
+  `NativeSelect`, que le kit y a fondue : installer `select` au lieu de `native-select`. Le contrôle est le même
+  `select`, sous le `data-slot` `select`, ses options sous `select-option`.
+- Le bouton qui ferme une demande prend la variante `danger` du nouveau Button de `phil/ux-kit-bundle`, qui remplace
+  `destructive`.
+- Les dépendances de développement prennent `phil/ux-kit-bundle` 0.10, la version mineure qui sort avec lui, et aucune
+  plus ancienne.
+- Un test tient les listes des demandes à leur nombre de requêtes, afin qu'aucune requête ne s'ajoute pour chaque
+  ligne. Les dépendances de développement prennent `phil/dev-tools`, dont `QueryBudget` les compte.
+
+### Sécurité
+
+- Refuse `twig/twig` avant la 3.32.1 quand il est installé : la version de sécurité de Twig du 2026-12-21 corrige les
+  avis sur les versions antérieures, qui ne sont plus acceptées. Les avis corrigés : `CVE-2026-156287` (élevé),
+  `CVE-2026-156288`, `CVE-2026-156285` et `CVE-2026-156286`.
+- Exige `phil/conversation-bundle` 0.2.2-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont
+  plus acceptées.
 
 ## 0.2.3-alpha - 2026-12-18
 
