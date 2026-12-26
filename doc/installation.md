@@ -3,7 +3,8 @@
 ## Requirements
 
 PHP 8.5 or later, Symfony 8.2.2 or later with its Workflow component, Doctrine DBAL 4 with DoctrineBundle, and
-phil/conversation-bundle, installed and configured with its key management service — see its installation guide. For
+phil/conversation-bundle, installed and configured with its key management service and
+the blocks between members of phil/user-blocks-bundle — see its installation guide. For
 the pages: Twig, Symfony UX Twig Component, Routing, Symfony Security's CSRF protection, and the recipes `Button`,
 `Badge`, `Input`, `Select` and `Textarea` of the kit. Optional: Symfony Security, for the agents named by role;
 the Doctrine ORM, for the table added to the schema it generates; EasyAdminBundle with `twig/extra-bundle`;
@@ -34,9 +35,9 @@ the bundle and write the configuration by hand.
 
 ## The tables
 
-The bundle keeps two tables through DBAL, `phil_helpdesk_ticket` and `phil_helpdesk_mail`, on the connection
-`phil_helpdesk.connection` names. With the Doctrine ORM, they are added to the schema it generates for that connection,
-so that the application's migrations create them, beside the tables of the conversations:
+The bundle keeps three tables through DBAL, `phil_helpdesk_ticket`, `phil_helpdesk_mail` and `phil_helpdesk_agent`, on
+the connection `phil_helpdesk.connection` names. With the Doctrine ORM, they are added to the schema it generates for
+that connection, so that the application's migrations create them, beside the tables of the conversations:
 
 ```sh
 bin/console doctrine:migrations:diff
@@ -44,7 +45,12 @@ bin/console doctrine:migrations:migrate
 ```
 
 Without the ORM, `HelpdeskTables::configure()` adds them to a `Schema`, each one it lacks, as
-`ConversationTables::configure()` does for the conversations.
+`ConversationTables::configure()` does for the conversations. Give it the platform as its second argument: on MySQL and
+MariaDB, the agents then compare byte by byte, as the participants of the conversations do.
+
+Keep the tables on the connection of the conversations, `phil_conversation.connection`. On two connections, a mail
+and its answer, or a move and the departure of the agents, are no longer kept together: a failure between the two leaves
+one without the other.
 
 | Column | Holds |
 |---|---|
@@ -62,6 +68,33 @@ Without the ORM, `HelpdeskTables::configure()` adds them to a `Schema`, each one
 | `message_id` | The `Message-ID` of the mail, without angle brackets and in lowercase, its primary key |
 | `conversation_id` | The request it belongs to |
 | `noted_at` | When it was noted, in UTC |
+
+`phil_helpdesk_agent`, the agents the help desk brought into the conversation of each request, whom it takes out again:
+
+| Column | Holds |
+|---|---|
+| `conversation_id` | The request; with `agent`, the primary key |
+| `agent` | The identifier of the agent |
+
+## Upgrading from 0.3
+
+The migration creates `phil_helpdesk_agent`, empty. Fill it in the same migration with the agents of the requests
+answered already, or they stay in the conversations when their request moves:
+
+```sql
+INSERT INTO phil_helpdesk_agent (conversation_id, agent)
+SELECT t.conversation_id, p.participant
+FROM phil_helpdesk_ticket t
+INNER JOIN phil_conversation_participant p ON p.conversation_id = t.conversation_id
+WHERE p.left_at IS NULL AND (t.requester IS NULL OR p.participant <> t.requester);
+```
+
+Every participant but the requester is taken for an agent. When conversations started elsewhere were adopted as
+requests, a group or a live chat, review the rows of their other participants, who would leave with the agents.
+
+The query takes no one out: a request moved before the upgrade keeps the agents of its former queue until it moves
+again. Call `releaseAgent()` once for each of them, and for each agent who lost a role — see
+[Requests](requests.md#the-agents).
 
 ## The routes
 

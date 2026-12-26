@@ -6,6 +6,9 @@ namespace Phil\HelpdeskBundle\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
 use Override;
+use Phil\ConversationBundle\Application\Conversations;
+use Phil\ConversationBundle\Domain\Exception\WritingRefused;
+use Phil\ConversationBundle\Domain\ValueObject\ConversationId;
 use Phil\ConversationBundle\Infrastructure\Doctrine\ConversationTables;
 use Phil\DevTools\Testing\QueryBudget;
 use Phil\HelpdeskBundle\Infrastructure\Doctrine\HelpdeskTables;
@@ -50,7 +53,7 @@ final class HelpdeskBundleTest extends WebTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $schemaManager = $connection->createSchemaManager();
 
-        foreach ([HelpdeskTables::MAIL, HelpdeskTables::TICKET, ConversationTables::BLOCK, ConversationTables::RECEPTION, ConversationTables::MESSAGE, ConversationTables::PARTICIPANT, ConversationTables::CONVERSATION] as $table) {
+        foreach ([HelpdeskTables::AGENT, HelpdeskTables::MAIL, HelpdeskTables::TICKET, ConversationTables::RECEPTION, ConversationTables::MESSAGE, ConversationTables::PARTICIPANT, ConversationTables::CONVERSATION] as $table) {
             if ($schemaManager->tablesExist([$table])) {
                 $schemaManager->dropTable($table);
             }
@@ -139,6 +142,96 @@ final class HelpdeskBundleTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testOnlyAPostMarksTheConversationRead(): void
+    {
+        $id = $this->open('ada', 'billing');
+        $this->signIn('agent-1');
+        $this->client->request('POST', '/desk/'.$id.'/reply', ['_token' => 'csrf-token', 'body' => 'We are on it.'], server: self::SAME_SITE);
+
+        $this->signIn('ada');
+        $crawler = $this->client->request('GET', '/help/'.$id);
+        self::assertSame(1, $this->readUpTo('ada'), 'showing the page changes nothing');
+        self::assertSelectorExists('[data-controller="phil--conversation-bundle--thread"] form[data-phil--conversation-bundle--thread-target="read"]:not([hidden])');
+
+        $this->client->request('GET', '/help/'.$id.'/read');
+        self::assertResponseStatusCodeSame(405);
+        $this->client->request('POST', '/help/'.$id.'/read', ['up_to' => 2], server: self::SAME_SITE);
+        self::assertResponseStatusCodeSame(400);
+        $this->client->request('POST', '/help/'.$id.'/read', ['_token' => 'csrf-token', 'up_to' => 2], server: ['HTTP_SEC_FETCH_SITE' => 'cross-site'] + self::SAME_SITE);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame(1, $this->readUpTo('ada'));
+
+        $this->client->submit($crawler->filter('form.phil-helpdesk__read')->form(), [], ['HTTP_ACCEPT' => 'text/html'] + self::SAME_SITE);
+        self::assertResponseRedirects('/help/'.$id, 303);
+        self::assertSame(2, $this->readUpTo('ada'));
+        $this->client->request('GET', '/help/'.$id);
+        self::assertSelectorExists('form.phil-helpdesk__read[hidden]');
+
+        $this->client->request('POST', '/help/'.$id.'/read', ['_token' => 'csrf-token', 'up_to' => 2], server: ['HTTP_ACCEPT' => '*/*'] + self::SAME_SITE);
+        self::assertResponseStatusCodeSame(204);
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+    }
+
+    public function testARequesterWhoLeftTheConversationStillReadsTheRequestAndComesBackByAnswering(): void
+    {
+        $id = $this->open('ada', 'billing');
+        $conversation = ConversationId::fromString($id);
+        $conversations = self::getContainer()->get(Conversations::class);
+        $this->assertInstanceOf(Conversations::class, $conversations);
+        $conversations->leave($conversation, Desk::id('ada'));
+
+        $crawler = $this->client->request('GET', '/help/'.$id);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.phil-conversation__body', 'Please help.');
+        self::assertSelectorNotExists('form.phil-helpdesk__read', 'who left has no read state');
+        $this->client->request('POST', '/help/'.$id.'/read', ['_token' => 'csrf-token', 'up_to' => 1], server: ['HTTP_ACCEPT' => '*/*'] + self::SAME_SITE);
+        self::assertResponseStatusCodeSame(204);
+
+        $this->client->submit($crawler->filter('form.phil-helpdesk__answer')->form(['body' => 'I am back.']), [], self::SAME_SITE);
+        self::assertResponseRedirects('/help/'.$id, 303);
+        self::assertCount(2, $conversations->thread($conversation, Desk::id('ada')));
+    }
+
+    public function testTheConversationWrittenElsewhereMovesAndClosesWithTheRequest(): void
+    {
+        $id = $this->open('ada', 'billing');
+        $conversations = self::getContainer()->get(Conversations::class);
+        $this->assertInstanceOf(Conversations::class, $conversations);
+        $this->signIn('agent-1');
+        $this->client->request('POST', '/desk/'.$id.'/reply', ['_token' => 'csrf-token', 'body' => 'We are on it.'], server: self::SAME_SITE);
+        $conversations->reply(ConversationId::fromString($id), Desk::id('ada'), 'Any news?');
+        $this->client->request('GET', '/desk/'.$id);
+        self::assertSelectorTextContains('.phil-helpdesk__ticket', 'Open');
+
+        $this->signIn('ada');
+        $this->client->request('POST', '/help/'.$id.'/withdraw', ['_token' => 'csrf-token'], server: self::SAME_SITE);
+
+        $this->expectException(WritingRefused::class);
+
+        $conversations->reply(ConversationId::fromString($id), Desk::id('ada'), 'One more thing');
+    }
+
+    public function testARequestWithoutASubjectHasATitle(): void
+    {
+        $id = $this->open('ada', 'billing');
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('UPDATE '.ConversationTables::CONVERSATION.' SET subject = NULL, subject_key = NULL');
+
+        $this->client->request('GET', '/help/'.$id);
+        self::assertPageTitleSame('Request without a subject');
+        self::assertSelectorTextSame('h1', 'Request without a subject');
+
+        $this->signIn('agent-1');
+        $this->client->request('GET', '/desk/'.$id);
+        self::assertPageTitleSame('Request without a subject');
+
+        $connection->executeStatement('DELETE FROM '.ConversationTables::CONVERSATION);
+        $this->signIn('ada');
+        $this->client->request('GET', '/help/'.$id);
+        self::assertResponseStatusCodeSame(404, 'a request whose conversation is gone');
+    }
+
     public function testTheAgentsTakeAssignMoveAndFilter(): void
     {
         $id = $this->open('ada', 'billing');
@@ -186,7 +279,7 @@ final class HelpdeskBundleTest extends WebTestCase
         $this->signIn('agent-2');
         $this->client->request('GET', '/desk/');
         self::assertSelectorTextContains('.phil-helpdesk__empty', 'No request here.');
-        foreach ([['GET', '/desk/'.$id], ['POST', '/desk/'.$id.'/reply'], ['POST', '/desk/'.$id.'/assign'], ['POST', '/desk/'.$id.'/transition/close'], ['POST', '/desk/'.$id.'/move'], ['GET', '/help/'.$id], ['POST', '/help/'.$id.'/answer'], ['GET', '/desk/0192f0c1-5c5e-7a3b-9e1d-0123456789ab']] as [$method, $url]) {
+        foreach ([['GET', '/desk/'.$id], ['POST', '/desk/'.$id.'/reply'], ['POST', '/desk/'.$id.'/assign'], ['POST', '/desk/'.$id.'/transition/close'], ['POST', '/desk/'.$id.'/move'], ['GET', '/help/'.$id], ['POST', '/help/'.$id.'/answer'], ['POST', '/help/'.$id.'/read'], ['GET', '/desk/0192f0c1-5c5e-7a3b-9e1d-0123456789ab']] as [$method, $url]) {
             $this->client->request($method, $url, ['_token' => 'csrf-token', 'body' => 'Hi'], server: self::SAME_SITE);
             self::assertResponseStatusCodeSame(404, $method.' '.$url);
         }
@@ -265,6 +358,16 @@ final class HelpdeskBundleTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
 
         return substr((string) $this->client->getResponse()->headers->get('Location'), \strlen('/help/'));
+    }
+
+    private function readUpTo(string $participant): int
+    {
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $readUpTo = $connection->fetchOne('SELECT read_up_to FROM '.ConversationTables::PARTICIPANT.' WHERE participant = ?', [$participant]);
+        $this->assertIsNumeric($readUpTo);
+
+        return (int) $readUpTo;
     }
 
     private function signIn(string $user): void
