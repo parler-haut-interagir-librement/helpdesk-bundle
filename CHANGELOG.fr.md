@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=67d1c6d44a4a8c7167ca4665cc3ad0ae3ecdc58f94ce4e80457f54b197f3fb99 -->
+<!-- phil-dev source-sha256=6cf2cdce01b276052a0418131a20b26fd4a63cf43d05860ab3c58baddcfc84d4 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,28 @@
 Tous les changements notables de `phil/helpdesk-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.5.0-alpha - 2026-12-29
+
+### Sécurité
+
+- Sous MySQL et MariaDB, dont la collation par défaut confond la casse et les accents, `alice`, `Alice` et `álice` étaient
+  une seule personne pour les demandes : chacune voyait celles des autres dans sa liste, l'exportation de ses données les
+  contenait, et l'effacement de l'une ôtait le demandeur et le responsable des autres. Les identifiants se comparent octet
+  par octet une fois la migration exécutée.
+- Refuse `phil/notifications-bundle` avant la 0.9.0-alpha, sa dernière version de sécurité, quand il est installé ;
+  les versions antérieures ne sont plus acceptées.
+- Exige `phil/conversation-bundle` 0.3.1-alpha, sa dernière version de sécurité ; les versions plus anciennes ne sont
+  plus acceptées.
+
+### Modifié
+
+- **Migration, sous MySQL et MariaDB.** `requester` et `assignee` de `phil_helpdesk_ticket` prennent le jeu de caractères
+  `utf8mb4` et la collation `utf8mb4_bin`, selon la plateforme de la connexion. Exécutez `doctrine:migrations:diff`, ou
+  l'instruction de [Mettre à niveau depuis la 0.4](doc/fr/installation.md#mettre-à-niveau-depuis-la-04). PostgreSQL et
+  SQLite comparent déjà les octets.
+- Les dépendances de développement prennent `phil/notifications-bundle` 0.9, la version mineure qui sort avec lui, et
+  aucune plus ancienne.
 
 ## 0.4.0-alpha - 2026-12-26
 
