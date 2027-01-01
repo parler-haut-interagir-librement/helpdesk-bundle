@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=593f24a4746bc53739c81b54b33374e93ed25931d9fd22ac02764de9f0289a65 -->
+<!-- phil-dev source-sha256=fb943f4502bb873518d646d051916c4bfa392f09f178b3d66868f3aca143fbff -->
 # Installation
 
 ## Prérequis
@@ -79,6 +79,13 @@ qu'il en fait sortir :
 | `conversation_id` | La demande ; avec `agent`, la clé primaire |
 | `agent` | L'identifiant de l'agent |
 
+## Mettre à niveau depuis la 0.5.0
+
+Une réponse type est lue avant d'être envoyée, sur sa propre page, `phil_helpdesk_canned_reply`. Une application qui
+importe `config/routes_agents.php` n'a rien à faire ; celle qui déclare les routes des agents à la main l'ajoute. Un
+formulaire ou un script qui soumet `canned_reply` seul est renvoyé vers cette page, et n'envoie rien tant que
+`canned_reply_read` ne donne pas l'empreinte du texte.
+
 ## Mettre à niveau depuis la 0.4
 
 Sous MySQL et MariaDB, `requester` et `assignee` prennent la collation `utf8mb4_bin`. `doctrine:migrations:diff` écrit la
@@ -156,7 +163,11 @@ Les pages dessinent leurs boutons, leurs statuts, leurs champs et leurs zones de
 installées par le Symfony UX Toolkit et employées telles quelles :
 
 ```sh
-php bin/console ux:install button badge input select textarea --kit=github.com/parler-haut-interagir-librement/ux-kit-bundle
+composer require symfony/http-client
+composer require --dev symfony/ux-toolkit
+for recipe in button badge input select textarea; do
+    php bin/console ux:install $recipe --kit=github.com/parler-haut-interagir-librement/ux-kit-bundle
+done
 ```
 
 Le bundle lit le sous-répertoire des composants dans la configuration du Toolkit ; `phil_helpdesk.kit_subdirectory` en

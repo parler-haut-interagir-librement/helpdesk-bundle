@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=933492e67e3f73b0cf12df0db21bd90c60c48e59318ffaabf6b262f3ad1dcabb -->
+<!-- phil-dev source-sha256=02956b5cd5134c003aa9fc3db2fc9e8c3251aa496b1dfeeb05a3924a73d6167a -->
 # Référence
 
 ## Bundle
@@ -26,6 +26,7 @@
 | `Domain\Exception\TicketNotFound` | Une demande qui n'existe pas ou qui n'est pas pour la personne qui la demande |
 | `Domain\Exception\TransitionRefused` | Un changement de statut que le workflow n'autorise pas |
 | `Domain\Exception\CannedReplyNotFound` | Une réponse type non proposée pour la demande |
+| `Domain\Exception\CannedReplyChanged` | Une réponse type dont le texte n'est plus celui que l'agent a lu |
 
 ## Application
 
@@ -35,6 +36,7 @@
 | `Application\TicketWorkflow` | La machine à états `phil_helpdesk_ticket` et son magasin de marquage |
 | `Application\Queues`, `Queue` | Les files de la configuration |
 | `Application\CannedReply` | Une réponse type proposée : son identifiant et son libellé |
+| `Application\CannedReplyPreview` | Une réponse type telle qu'elle est écrite pour une demande, et l'empreinte de son texte |
 | `Application\NoCannedReplies` | Aucune réponse type |
 | `Application\Contract\QueueAccess` | Si la personne connectée travaille une file |
 | `Application\Contract\CannedReplies` | Les réponses types d'une demande, et leur texte |
@@ -61,7 +63,7 @@
 | `Infrastructure\Http\TicketLinks` | Le lien absolu vers une demande pour la personne à qui va un courriel |
 | `Infrastructure\EasyAdmin\HelpdeskAdmin` | Le lien du menu d'un tableau de bord, et les routes et la mise en page dans une interface d'administration |
 | `Infrastructure\Notifications\NotifyAssignee` | Avertit un agent d'une demande qui lui est assignée |
-| `Infrastructure\Privacy\HelpdeskPrivacy` | L'exportation et l'effacement |
+| `Infrastructure\Privacy\HelpdeskPrivacy` | L'exportation et l'effacement. L'exportation nomme le rôle de la personne dans chaque demande : `requester`, `assignee`, `agent`, ou `participant` quand elle n'en est plus l'agent ou y a seulement pris part |
 | `Infrastructure\DependencyInjection\HelpdeskServices` | Les services de la configuration |
 | `Infrastructure\DependencyInjection\KitSubdirectoryPass` | Lit le sous-répertoire des composants du Toolkit |
 

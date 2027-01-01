@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=6cf2cdce01b276052a0418131a20b26fd4a63cf43d05860ab3c58baddcfc84d4 -->
+<!-- phil-dev source-sha256=30814afd171d4afb8edab8c1d2eddd1b2a464aa39ed6f5361ccf6379bfe4f5a9 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,29 @@
 Tous les changements notables de `phil/helpdesk-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.6.0-alpha - 2027-01-01
+
+Voir
+[Mettre à niveau depuis la 0.5.0](doc/fr/installation.md#mettre-à-niveau-depuis-la-050).
+
+### Modifié
+
+- Un agent lit une réponse type telle qu'elle est écrite pour la demande, puis envoie ce texte. Si elle a changé
+  entre-temps, elle n'est pas envoyée et la page la montre de nouveau : l'agent pouvait envoyer des mots qu'il n'avait
+  pas lus. `Helpdesk::previewReply()` donne le texte, et `replyWith()` prend son empreinte.
+- **Rupture** : `HelpdeskPrivacy` prend le magasin des conversations en troisième argument.
+- Les dépendances de développement acceptent `phil/notifications-bundle` 0.10, la version mineure qu'ouvre sa branche
+  principale, ainsi que 0.9.
+
+### Corrigé
+
+- L'exportation des données d'une personne donne les demandes auxquelles elle a pris part sans en être encore l'agent,
+  sous le rôle `participant` : une demande confiée à quelqu'un d'autre en sortait.
+- La documentation installe les recettes du kit une à la fois, et dit que `symfony/http-client` est nécessaire : sa
+  commande en nommait plusieurs, ce que `ux:install` refuse.
+- Un numéro de page trop grand pour un entier dans l'adresse, `?page=99999999999999999999`, se lit de nouveau comme la
+  page la plus lointaine : le Serializer de Symfony 8.2.3 le refuse, et la première page s'affichait.
 
 ## 0.5.0-alpha - 2026-12-29
 
